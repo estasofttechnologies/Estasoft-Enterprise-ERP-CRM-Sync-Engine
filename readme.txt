@@ -5,7 +5,7 @@ Requires at least: 6.4
 Tested up to: 7.1
 Requires PHP: 8.1
 Requires Plugins: woocommerce
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -247,7 +247,7 @@ Only to the system you connect: your credentials, and the order, customer and pr
 Yes. Both are declared compatible, and orders are read through WooCommerce's CRUD functions, never with SQL.
 
 = Which versions does it need? =
-PHP 8.1 or later with the sodium extension, WordPress 6.4 or later and WooCommerce 8.2 or later.
+PHP 8.1 or later, WordPress 6.4 or later and WooCommerce 8.2 or later. The PHP sodium extension is recommended; when a host does not have it, the plugin uses the fallback that WordPress includes.
 
 = Where is the key stored, and what is encrypted? =
 API keys, passwords and client secrets are encrypted with libsodium before they are saved in the plugin's own table. The key is the constant ESTASOFT_SYNC_KEY in wp-config.php if you added one, otherwise it comes from the WordPress security keys in the same file. It is never stored in the database. If you change those keys and have no key of your own, enter the credentials again. Order data in the queue and log is not encrypted; the log redacts emails, phone numbers and tokens by default.
@@ -281,10 +281,17 @@ In this plugin's support forum on WordPress.org. Bug reports and connector reque
 
 == Changelog ==
 
+= 0.1.1 =
+* Fixed: saving a connection failed with error SYNC-REST-001 on hosts without the PHP sodium extension. Credentials can now be saved and read on those hosts.
+* Fixed: a changed encryption key is reported with the usual message on those hosts.
+
 = 0.1.0 =
 * First release: the queue and worker, 35 connectors for 34 systems on the setup screen, mapping with preview and rollback, Shadow mode, stock, tracking and invoice read-back, reconciliation, logs and the admin screens.
 
 == Upgrade Notice ==
+
+= 0.1.1 =
+Fixes error SYNC-REST-001 when saving a connection on hosts without the PHP sodium extension. Safe to update.
 
 = 0.1.0 =
 First release. Run Shadow mode before you go live.

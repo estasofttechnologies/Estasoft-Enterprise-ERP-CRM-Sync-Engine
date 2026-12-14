@@ -12,6 +12,7 @@ define( 'ABSPATH', sys_get_temp_dir() . '/estasoft-sync-abspath/' );
 
 require_once __DIR__ . '/../phpstan-bootstrap.php';
 require_once __DIR__ . '/Support/wp-stubs.php';
+require_once __DIR__ . '/Support/SodiumPolyfillSimulation.php';
 require_once dirname( __DIR__, 2 ) . '/includes/Autoloader.php';
 
 Estasoft\SyncEngine\Autoloader::register( 'Estasoft\\SyncEngine\\', dirname( __DIR__, 2 ) . '/includes/' );

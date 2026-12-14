@@ -24,7 +24,9 @@ use Estasoft\SyncEngine\Core\Support\Json;
  * readable. A site that defines the constant after it has saved credentials keeps them: they are read with the
  * WordPress-derived key too, and written with the constant from then on. A random 24 byte nonce is prepended to every
  * ciphertext. The stored text is `v2.` plus base64 (sodium's constant-time encoder) of nonce and ciphertext. Key
- * material and plaintext are wiped with `sodium_memzero` as soon as they are no longer needed.
+ * material and plaintext are wiped with `sodium_memzero` as soon as they are no longer needed. On a host without the PHP
+ * sodium extension WordPress supplies a pure PHP stand-in whose `sodium_memzero` throws and whose `sodium_crypto_secretbox_open`
+ * throws for a wrong key; wipe() and open() hide both differences, so saving and reading credentials works on such a host too.
  *
  * Why there is no work-factor KDF (Argon2, scrypt, PBKDF2): those exist to slow down guessing of a password a person
  * chose. This key is not a password. The plugin generates the constant (see generateKeyLine(): 256 random bits), WordPress
@@ -209,7 +211,7 @@ final class SecretBox {
 	private function fingerprintOf( string $material ): string {
 		$key  = $this->deriveKeyFrom( $material, self::PREFIX_V1 );
 		$hash = substr( bin2hex( sodium_crypto_generichash( 'estasoft-sync-fingerprint' . $key, '', SODIUM_CRYPTO_GENERICHASH_BYTES_MIN ) ), 0, 16 );
-		sodium_memzero( $key );
+		self::wipe( $key );
 		return $hash;
 	}
 
@@ -230,8 +232,8 @@ final class SecretBox {
 		$nonce     = random_bytes( SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 		$plaintext = Json::encode( $secrets );
 		$cipher    = sodium_crypto_secretbox( $plaintext, $nonce, $key );
-		sodium_memzero( $plaintext );
-		sodium_memzero( $key );
+		self::wipe( $plaintext );
+		self::wipe( $key );
 		return self::PREFIX . sodium_bin2base64( $nonce . $cipher, SODIUM_BASE64_VARIANT_ORIGINAL );
 	}
 
@@ -267,19 +269,19 @@ final class SecretBox {
 		$nonce  = substr( $raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 		$cipher = substr( $raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES );
 		$key    = $this->deriveKey( $prefix );
-		$plain  = sodium_crypto_secretbox_open( $cipher, $nonce, $key );
-		sodium_memzero( $key );
+		$plain  = self::open( $cipher, $nonce, $key );
+		self::wipe( $key );
 		if ( false === $plain && '' !== $this->alternate ) {
 			// Saved before the constant was added: the WordPress-derived key still opens it.
 			$key   = $this->deriveKeyFrom( $this->alternate, $prefix );
-			$plain = sodium_crypto_secretbox_open( $cipher, $nonce, $key );
-			sodium_memzero( $key );
+			$plain = self::open( $cipher, $nonce, $key );
+			self::wipe( $key );
 		}
 		if ( false === $plain ) {
 			throw CryptoException::keyChanged();
 		}
 		$decoded = json_decode( $plain, true );
-		sodium_memzero( $plain );
+		self::wipe( $plain );
 		if ( ! is_array( $decoded ) ) {
 			throw CryptoException::malformed();
 		}
@@ -297,6 +299,48 @@ final class SecretBox {
 	 */
 	public function generateKeyLine(): string {
 		return "define( 'ESTASOFT_SYNC_KEY', '" . bin2hex( random_bytes( 32 ) ) . "' );";
+	}
+
+	/**
+	 * Open a secret box, returning false when the key or text is wrong.
+	 *
+	 * The PHP sodium extension returns false for a wrong key. The pure PHP stand-in that WordPress ships for hosts without
+	 * the extension throws instead, so both are turned into the same answer.
+	 *
+	 * @param string $cipher Encrypted bytes.
+	 * @param string $nonce  The nonce they were sealed with.
+	 * @param string $key    The key to try.
+	 * @return string|false The plain text, or false when it does not open.
+	 */
+	private static function open( string $cipher, string $nonce, string $key ) {
+		try {
+			return sodium_crypto_secretbox_open( $cipher, $nonce, $key );
+		} catch ( \SodiumException $e ) {
+			unset( $e );
+			return false;
+		}
+	}
+
+	/**
+	 * Wipe a secret from memory as well as PHP allows.
+	 *
+	 * With the PHP sodium extension, `sodium_memzero` really overwrites the memory. WordPress ships a pure PHP stand-in
+	 * (sodium_compat) for hosts without the extension, and its `sodium_memzero` throws, because PHP cannot wipe memory
+	 * reliably. That exception must never stop credentials from being saved or read, so on such a host the value is only
+	 * emptied.
+	 *
+	 * @param string $secret The value to wipe; it is emptied.
+	 */
+	private static function wipe( string &$secret ): void {
+		if ( function_exists( 'sodium_memzero' ) ) {
+			try {
+				sodium_memzero( $secret );
+				return;
+			} catch ( \Throwable $e ) {
+				unset( $e );
+			}
+		}
+		$secret = '';
 	}
 
 	/**

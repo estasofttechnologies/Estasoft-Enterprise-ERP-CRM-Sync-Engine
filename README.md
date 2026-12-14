@@ -78,7 +78,7 @@ nothing. The table is generated from the connector documents (`php bin/generate-
 
 ## Requirements
 
-- WordPress 6.4 or later, PHP 8.1 or later (with the `sodium` extension), WooCommerce 8.2 or later
+- WordPress 6.4 or later, PHP 8.1 or later (the `sodium` extension is recommended; WordPress supplies a fallback without it), WooCommerce 8.2 or later
 - A database that meets your WordPress version's requirements (MySQL or MariaDB, utf8mb4)
 - A system to connect to, and what it needs (a key, an app of your own, a server login or nothing for a file export).
   The setup screen says what each one needs first.

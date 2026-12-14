@@ -9,6 +9,17 @@ Releases are prepared with `bin/bump-version.sh`, which moves the notes under [U
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
+### Fixed
+
+- Saving a connection failed with SYNC-REST-001 and a `SodiumException` on hosts that do not have the PHP sodium
+  extension. WordPress then uses a pure PHP stand-in for libsodium, and its `sodium_memzero` throws because PHP cannot
+  wipe memory reliably. Credentials are now encrypted and read on those hosts too; the key and plain text are still
+  wiped whenever the extension is present.
+- Reading credentials with a changed key on such a host threw a `SodiumException` instead of the usual "key changed"
+  message.
+
 ## [0.1.0] - 2026-11-06
 
 First release.
@@ -64,5 +75,6 @@ First release.
   refunds in the current WooCommerce with both order storages, release workflow with a
   manual approval before WordPress.org, and scripts to build and verify the release zip.
 
-[Unreleased]: https://github.com/estasofttechnologies/estasoft-enterprise-erp-crm-sync-engine/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/estasofttechnologies/estasoft-enterprise-erp-crm-sync-engine/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/estasofttechnologies/estasoft-enterprise-erp-crm-sync-engine/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/estasofttechnologies/estasoft-enterprise-erp-crm-sync-engine/releases/tag/v0.1.0

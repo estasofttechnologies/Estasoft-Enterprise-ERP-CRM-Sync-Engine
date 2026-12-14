@@ -3,7 +3,7 @@
  * Plugin Name:       Estasoft Enterprise ERP/CRM Sync Engine
  * Plugin URI:        https://github.com/estasofttechnologies/estasoft-enterprise-erp-crm-sync-engine
  * Description:       Keeps WooCommerce in step with your ERP, accounting system or CRM through a durable queue, so checkout never waits. Orders, customers, refunds, stock and tracking.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  woocommerce
@@ -23,7 +23,7 @@ declare(strict_types=1);
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ESTASOFT_SYNC_VERSION', '0.1.0' );
+define( 'ESTASOFT_SYNC_VERSION', '0.1.1' );
 define( 'ESTASOFT_SYNC_FILE', __FILE__ );
 define( 'ESTASOFT_SYNC_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ESTASOFT_SYNC_URL', plugin_dir_url( __FILE__ ) );

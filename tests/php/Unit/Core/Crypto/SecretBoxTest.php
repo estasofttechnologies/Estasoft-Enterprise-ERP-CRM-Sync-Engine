@@ -12,6 +12,7 @@ namespace Estasoft\SyncEngine\Tests\Unit\Core\Crypto;
 use Estasoft\SyncEngine\Core\Crypto\CryptoException;
 use Estasoft\SyncEngine\Core\Crypto\SecretBox;
 use Estasoft\SyncEngine\Domain\ErrorCode;
+use Estasoft\SyncEngine\Tests\Support\SodiumPolyfillSimulation;
 use PHPUnit\Framework\TestCase;
 
 final class SecretBoxTest extends TestCase {
@@ -342,5 +343,42 @@ final class SecretBoxTest extends TestCase {
 		$this->assertSame( 'constant', $box->keySource() );
 		$wordpress = new SecretBox( (string) SecretBox::materialFromWordPressKeys( array( AUTH_KEY, SECURE_AUTH_KEY, AUTH_SALT, SECURE_AUTH_SALT ) ), SecretBox::SOURCE_WORDPRESS );
 		$this->assertSame( array( 'x' => 'y' ), $box->decrypt( $wordpress->encrypt( array( 'x' => 'y' ) ) ) );
+	}
+
+	public function test_credentials_can_be_saved_and_read_on_a_host_without_the_sodium_extension(): void {
+		$box     = new SecretBox( self::KEY );
+		$secrets = array( 'api_key' => 'k', 'api_secret' => 's' );
+		SodiumPolyfillSimulation::during(
+			function () use ( $box, $secrets ): void {
+				$stored = $box->encrypt( $secrets );
+				$this->assertStringStartsWith( 'v2.', $stored );
+				$this->assertSame( $secrets, $box->decrypt( $stored ) );
+				$this->assertSame( 16, strlen( $box->fingerprint() ) );
+			}
+		);
+	}
+
+	public function test_text_saved_with_the_extension_opens_without_it_and_the_other_way_round(): void {
+		$box     = new SecretBox( self::KEY );
+		$secrets = array( 'token' => 'abc' );
+		$native  = $box->encrypt( $secrets );
+		$this->assertSame( $secrets, SodiumPolyfillSimulation::during( fn(): array => $box->decrypt( $native ) ) );
+		$stand_in = SodiumPolyfillSimulation::during( fn(): string => $box->encrypt( $secrets ) );
+		$this->assertSame( $secrets, $box->decrypt( $stand_in ) );
+	}
+
+	public function test_a_changed_key_is_reported_the_same_way_without_the_sodium_extension(): void {
+		$stored = ( new SecretBox( self::KEY ) )->encrypt( array( 'a' => 'b' ) );
+		$other  = new SecretBox( 'a-different-key-of-enough-length-1' );
+		SodiumPolyfillSimulation::during(
+			function () use ( $other, $stored ): void {
+				try {
+					$other->decrypt( $stored );
+					$this->fail( 'Expected an exception.' );
+				} catch ( CryptoException $e ) {
+					$this->assertSame( CryptoException::keyChanged()->getMessage(), $e->getMessage() );
+				}
+			}
+		);
 	}
 }
