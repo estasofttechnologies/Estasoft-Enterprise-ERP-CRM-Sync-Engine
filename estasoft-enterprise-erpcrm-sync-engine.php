@@ -14,7 +14,7 @@
  * Text Domain:       estasoft-enterprise-erpcrm-sync-engine
  * Domain Path:       /languages
  * WC requires at least: 8.2
- * WC tested up to:   11.2
+ * WC tested up to:   11.3
  *
  * @package Estasoft\SyncEngine
  */

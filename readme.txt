@@ -2,7 +2,7 @@
 Contributors: estasoft
 Tags: woocommerce, erp, crm, accounting, sync
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: woocommerce
 Stable tag: 0.1.1
