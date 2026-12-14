@@ -16,7 +16,9 @@ final class BootTest extends IntegrationTestCase {
 
 	public function test_plugin_is_loaded_and_has_a_container(): void {
 		$this->assertTrue( defined( 'ESTASOFT_SYNC_VERSION' ) );
-		$this->assertSame( '0.1.0', ESTASOFT_SYNC_VERSION );
+		$header = get_file_data( ESTASOFT_SYNC_FILE, array( 'Version' => 'Version' ) );
+		$this->assertMatchesRegularExpression( '/^\d+\.\d+\.\d+$/', ESTASOFT_SYNC_VERSION );
+		$this->assertSame( $header['Version'], ESTASOFT_SYNC_VERSION );
 		$this->assertInstanceOf( \Estasoft\SyncEngine\Container::class, Plugin::instance()->container() );
 	}
 

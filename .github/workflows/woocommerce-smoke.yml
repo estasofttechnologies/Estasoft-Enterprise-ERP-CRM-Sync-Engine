@@ -55,7 +55,9 @@ jobs:
 
       - name: Install WP-CLI
         run: |
-          curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp
+          # A fixed release, so a new WP-CLI major cannot turn this check red by itself. 3.0.1 left the plugin inactive
+          # without a message; raise this number on purpose, after a run that shows the plugin active.
+          curl -fsSL https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar -o /tmp/wp
           chmod +x /tmp/wp
           sudo mv /tmp/wp /usr/local/bin/wp
           wp --info
@@ -70,6 +72,7 @@ jobs:
           ln -s "$GITHUB_WORKSPACE" wp-content/plugins/estasoft-enterprise-erpcrm-sync-engine
           wp plugin activate estasoft-enterprise-erpcrm-sync-engine
           wp plugin list
+          wp plugin is-active estasoft-enterprise-erpcrm-sync-engine || { echo "::error::The plugin did not activate"; exit 1; }
 
       - name: Choose the order storage
         working-directory: /tmp/site
